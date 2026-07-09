@@ -26,128 +26,219 @@ By mapping your actual professional achievements directly to live job descriptio
 
 ---
 
-## 🌟 Core Modules & Key Selling Points
+## 🌟 Core Features & Modules
 
-- 📄 **Universal Profile Ingestion (`parse-resume`) [MAJOR SELLING POINT]**:
-  Ingest *any* resume file format (PDF, Word `.docx`, Markdown, or `.txt`) or synchronize public **LinkedIn profiles/handles** instantly. Supports **ALL jobs, roles, and industries** (Engineering, Creative, Healthcare, Finance, Operations, etc.) with automatic parameter matching and interactive gap-filling prompts!
-- ⚡ **Structured Career Analysis (`analyze-resume`) [NEW]**:
-  Execute high-fidelity compatibility scans directly from your terminal. Automatically identify matching core skills, trace candidate capability gaps, formulate tailored educational course recommendations, and draft strategic resume updates with custom-styled CLI panels.
-- 👤 **Local Candidate Profiler (`init`)**:
-  Walk through a beautiful interactive career wizard to structure your target skillsets, milestone work histories, core values, and cultural preferences.
-- 🔍 **Grounded Job Crawling (`search`)**:
-  Query live positions matching your key preferences, saving them directly to your local state. Supports unlimited target domains and job sectors.
-- 🎯 **Semantic Resume Scorer (`score`)**:
-  Leverages state-of-the-art AI language models to calculate structured, multi-dimensional alignment scores, matching your experience nodes to target JDs.
-- 🌐 **Corporate Intelligence Research (`research`)**:
-  Uses AI-powered search grounding to analyze company tech stacks, recent news, and core values. It formulates deep, impressive questions to ask your interviewers.
-- 📝 **Material Synthesizer (`apply`)**:
-  Auto-drafts compelling, highly structured cover letters and custom resume achievement bullets aligned directly to job requirements.
-- 📊 **Local Pipeline Funnel (`track`)**:
-  Visualize and manage all active, applied, and saved applications inside your terminal with gorgeous, interactive ASCII tables or within a full-featured live Web Dashboard.
+Below is the complete matrix of features available across the `aicc` intelligence system:
 
----
-
-## 🎮 Dual Usage Models: Choose Your Environment
-
-Whether you live in the terminal or prefer a visually immersive web dashboard, `aicc` adapts perfectly to your workflow.
-
-### 💻 Option A: Interactive Web UI Dashboard
-*Perfect for instant visualization, interactive state editing, and generating offline executive PDF/HTML alignment reports.*
-
-```bash
-# Install Web dependencies
-npm install
-
-# Spin up the Express-Vite proxy backend and client environment
-npm run dev
-```
-*Open **http://localhost:3000** to preview the dashboard. Includes state synchronization with your local tracking state database!*
-
-### 🚀 Option B: Standalone Terminal CLI
-*Perfect for software engineers and keyboard-power users who want career utilities fully integrated into their local shells as global executable commands.*
-
-```bash
-# Set up a clean virtual environment
-python -m venv venv
-source venv/bin/activate  # Windows: .\venv\Scripts\activate
-
-# Install the package locally in editable/development mode
-pip install -e .
-
-# Or install it directly from a local folder or Git repository
-pip install .
-# pip install git+https://github.com/balavenkatesh3322/ai-career-copilot.git
-
-# Once published on PyPI, simply run:
-# pip install ai-career-copilot
-
-# You now have instant global access to 'aicc' and 'ai-career-copilot'!
-aicc --help
-```
+| Feature Category | Feature Name | Description | CLI Command | Web Dashboard Support |
+| :--- | :--- | :--- | :--- | :---: |
+| **Profile Ingestion** | 📄 **Universal Resume Parser** | Parse PDF, DOCX, Markdown, or raw text into a clean local candidate schema. | `parse-resume` | Yes (Upload drag-and-drop) |
+| **Profile Ingestion** | 🔗 **LinkedIn Profile Sync** | Fetch profile summaries and histories using public handles. | `parse-resume --linkedin` | Yes (URL input field) |
+| **Analysis** | ⚡ **Strategic Career Gap Scan** | Run high-fidelity compatibility scans, highlight gaps, and suggest courses. | `analyze-resume` | Yes (Interactive feedback) |
+| **Discovery** | 🔍 **Grounded Job Crawling** | Query live roles matching preferences across configured sectors. | `search` | Yes (Visual cards list) |
+| **Evaluation** | 🎯 **Semantic Alignment Scoring** | Multi-dimensional alignment evaluation with standard A-F letter grading. | `score` | Yes (Score gauge) |
+| **Research** | 🌐 **Corporate Intelligence Research** | Deep company value scans and AI-formulated smart interviewer Q&A. | `research` | Yes (Smart prep module) |
+| **Synthesis** | 📝 **Material Synthesizer** | Tailor cover letters and high-impact resume bullet points instantly. | `apply` | Yes (Copy-paste utility) |
+| **Management** | 📊 **Funnel State Tracker** | Organize jobs under Saved, Applied, Interviewing, Offer, Rejected, etc. | `track` | Yes (Drag-and-drop Kanban) |
+| **Reporting** | 📋 **Executive Decision Reports** | Synthesize complete offline-ready decision reports in HTML or PDF formats. | `report` | Yes (Download HTML) |
+| **Integrity** | 🔍 **Active Liveness Verification** | Check live URL endpoints for closed/expired listings dynamically. | `liveness` | Yes (Status check button) |
+| **Integrity** | 🧼 **Deduplication & Normalizer** | Normalize state terms and remove duplicate listings via text similarity. | `clean` | Yes (Cleanup button) |
+| **Integrity** | 📈 **Multi-Dimensional Analytics** | Render deep visual funnel analytics and conversion rates. | `analytics` | Yes (Conversion breakdown) |
 
 ---
 
-## ⚡ Quick Start Command Examples
+## 🎮 Dual Usage Models (Choose Your Tab Environment)
 
-### 1. Run the End-to-End Simulation Demo
-Instantly simulate the entire intelligence pipeline (profiling, crawling, scoring, grounded research, material synthesis):
-```bash
-aicc demo
-```
+To support diverse workflows, **AI Career Copilot** provides both a visual visual hub and an advanced keyboard-centric CLI utility. Expand the option below that fits your workflow:
 
-### 2. Ingest and Validate Your Own Resume (Multi-format & LinkedIn Sync)
-```bash
-# Standard Workspace File Ingestion (PDF/DOCX/TXT/MD)
-aicc parse-resume --file resume.pdf
+<blockquote>
+  <h3>💡 Interactive Mode Tabs (Click to expand setup instructions)</h3>
 
-# Synchronize directly from a LinkedIn URL/Handle
-aicc parse-resume --linkedin https://linkedin.com/in/alexcarter
+  <details>
+    <summary><b>🌐 Option A: Interactive Web UI Dashboard Setup</b></summary>
+    <br />
+    <p>The interactive web dashboard is perfect for real-time visualization, drag-and-drop pipeline tracking, and rapid document editing.</p>
+    
+    ```bash
+    # 1. Install project dependencies
+    npm install
+    
+    # 2. Run the Express-Vite backend-frontend proxy server
+    npm run dev
+    ```
+    <p>Once started, navigate to <b>http://localhost:3000</b> in your browser. You will gain access to:
+    <ul>
+      <li><b>Universal Parser Tool</b>: Instant resume ingestion & LinkedIn link loading.</li>
+      <li><b>Interactive Kanban Board</b>: Visual pipeline tracker syncing live with <code>ai_career_copilot_state.json</code>.</li>
+      <li><b>Integrity Panel</b>: Run <code>Liveness Check</code>, <code>Funnel Analytics</code>, and <code>Database Cleaning</code> at the click of a button!</li>
+      <li><b>Interactive Terminal Emulator</b>: Input and verify commands inside a simulated command line.</li>
+    </ul>
+    </p>
+  </details>
 
-# Direct text string ingestion
-aicc parse-resume --text "Name: Alex Carter \n Skills: Python, TypeScript..."
-```
-
-### 3. Analyze Compatibility & Skill Gaps
-Get instant, highly structured feedback on a resume for any specific target role:
-```bash
-aicc analyze-resume --file my_resume.pdf --role "Data Scientist"
-```
-
-### 4. Search and Track New Roles
-```bash
-aicc search --query "Staff Software Engineer"
-```
-
-### 5. Calculate Semantic Alignment Score
-```bash
-aicc score --id job-google
-```
-
-### 6. Grounded Corporate Research
-```bash
-aicc research Google
-```
-
-### 7. Synthesize Application Materials
-```bash
-aicc apply job-google
-```
+  <details>
+    <summary><b>💻 Option B: Standalone Terminal CLI Setup</b></summary>
+    <br />
+    <p>A keyboard-centric terminal package written in Python that installs globally into your shell environment.</p>
+    
+    ```bash
+    # 1. Set up a local Python virtual environment
+    python -m venv venv
+    source venv/bin/activate  # Windows: .\venv\Scripts\activate
+    
+    # 2. Install dependencies
+    pip install -r requirements.txt
+    
+    # 3. Install the package locally in editable/development mode
+    pip install -e .
+    
+    # Verify the installation was successful
+    aicc --help
+    ```
+    <p>This registers the global commands <code>aicc</code> and <code>ai-career-copilot</code> inside your current workspace path.</p>
+  </details>
+</blockquote>
 
 ---
 
-## 📊 Beautiful CLI Visualization
+## ⚡ CLI Command Guide (Choose Your Command Tab)
 
-When you analyze a resume or track your active pipeline, `aicc` outputs highly structured, beautifully spaced terminal frames:
+Learn how to utilize each of the `aicc` utility commands below. Expand a command tab to see syntax, options, and sample output.
 
-```text
-❯ aicc analyze-resume --file my_resume.pdf
-[AI Career Copilot Analysis]:
-✔ Found 8 skill matches for target role (Data Scientist).
-⚠️ Identified 3 key skill gaps: Spark, AWS SageMaker, A/B Testing.
-➔ Recommendation: Complete the 'Scalable ML on AWS' course on Coursera.
-➔ Suggested resume updates: Quantify achievements in your [Previous Job] role.
-[Task complete]
-```
+<blockquote>
+  <h3>🛠️ Subcommand Options (Click to expand command specifications)</h3>
+
+  <details>
+    <summary><b>🎬 <code>aicc demo</code> — Interactive Simulation Workflow</b></summary>
+    <br />
+    <p>Instantly simulates an end-to-end user story (profiling ➔ crawling ➔ scoring ➔ corporate research ➔ asset tailoring).</p>
+    
+    ```bash
+    aicc demo
+    ```
+  </details>
+
+  <details>
+    <summary><b>📄 <code>aicc parse-resume</code> — Multi-Format Profile Ingestion</b></summary>
+    <br />
+    <p>Ingests and converts career parameters from various file types or synchronized LinkedIn profiles into the local database.</p>
+    
+    ```bash
+    # Ingest a PDF resume
+    aicc parse-resume --file path/to/resume.pdf
+    
+    # Sync from a LinkedIn Handle
+    aicc parse-resume --linkedin https://linkedin.com/in/username
+    
+    # Ingest raw text directly
+    aicc parse-resume --text "Name: Alex Carter \n Skills: Python, TypeScript"
+    ```
+  </details>
+
+  <details>
+    <summary><b>⚡ <code>aicc analyze-resume</code> — Strategic Career Gap Analysis</b></summary>
+    <br />
+    <p>Validates an ingested profile against a target role, formulating feedback panels showing matching competencies, key skill gaps, course recommendations, and resume improvements.</p>
+    
+    ```bash
+    aicc analyze-resume --file resume.pdf --role "Senior ML Engineer"
+    ```
+  </details>
+
+  <details>
+    <summary><b>🔍 <code>aicc search</code> — Intelligent Job Opportunity Discovery</b></summary>
+    <br />
+    <p>Crawls and discovers active positions matching your configured preferences and titles, appending them automatically to your inbox.</p>
+    
+    ```bash
+    aicc search --query "Staff Frontend Engineer"
+    ```
+  </details>
+
+  <details>
+    <summary><b>🎯 <code>aicc score</code> — Multi-Dimensional Alignment Scorer</b></summary>
+    <br />
+    <p>Calculates a granular, weighted percentage match scoring of your profile relative to a tracked job ID, breaking details into letter grades (A-F).</p>
+    
+    ```bash
+    aicc score --id job-google
+    ```
+  </details>
+
+  <details>
+    <summary><b>🌐 <code>aicc research</code> — Corporate Grounded Research</b></summary>
+    <br />
+    <p>Utilizes search grounding to scan recent corporate announcements, identify cultural matching points, and write custom interviewer questions.</p>
+    
+    ```bash
+    aicc research Google
+    ```
+  </details>
+
+  <details>
+    <summary><b>📝 <code>aicc apply</code> — Material tailoring Synthesizer</b></summary>
+    <br />
+    <p>Automates drafting target cover letters and dynamic resume achievement bullets styled for the parsed job description.</p>
+    
+    ```bash
+    aicc apply job-google
+    ```
+  </details>
+
+  <details>
+    <summary><b>📊 <code>aicc track</code> — Local Pipeline Terminal Board</b></summary>
+    <br />
+    <p>Draws a highly structured ASCII Kanban-style matrix tracking all active roles and statuses.</p>
+    
+    ```bash
+    aicc track
+    ```
+  </details>
+
+  <details>
+    <summary><b>📋 <code>aicc report</code> — Executive Decision Maker HTML Report</b></summary>
+    <br />
+    <p>Synthesizes full job alignment data into an offline-ready executive HTML/PDF file to assist with choice prioritization.</p>
+    
+    ```bash
+    aicc report --output executive_choice_report.html
+    ```
+  </details>
+
+  <details>
+    <summary><b>🔄 <code>aicc liveness</code> — Active Recruitment Verification [NEW]</b></summary>
+    <br />
+    <p>Automatically scans tracked listings, requests their source URLs, and cross-references active application endpoints to flags closed/expired postings.</p>
+    
+    ```bash
+    aicc liveness
+    ```
+  </details>
+
+  <details>
+    <summary><b>📈 <code>aicc analytics</code> — conversion Funnel Metrics [NEW]</b></summary>
+    <br />
+    <p>Aggregates tracked application states to visualize stages, response rates, overall average profile fit scores, and offers.</p>
+    
+    ```bash
+    aicc analytics
+    ```
+  </details>
+
+  <details>
+    <summary><b>🧼 <code>aicc clean</code> — Status Normalizer & Deduplication [NEW]</b></summary>
+    <br />
+    <p>Normalizes status aliases (e.g. <i>"applying"</i> ➔ <i>"Applied"</i>) and executes smart title overlap checks to discard redundant position listings from your state file.</p>
+    
+    ```bash
+    # Scan duplicates and clean them
+    aicc clean
+    
+    # Run a dry-run check without committing changes to disk
+    aicc clean --dry-run
+    ```
+  </details>
+</blockquote>
 
 ---
 
@@ -174,10 +265,27 @@ All profile records and application statuses are stored safely on your system in
 
 ## 🗺️ Engineering Roadmap
 
-- [ ] **OpenAI Integration**: Configurable `.env` support for `gpt-4o` and `gpt-4o-mini`.
-- [ ] **Anthropic Claude Support**: Deep semantic reasoning utilizing `claude-3-5-sonnet` capabilities.
-- [ ] **Local LLM Models**: Offline-first profiling via local models like `llama3`, `mistral`, and `gemma2` running on device via Ollama.
-- [ ] **Browser Extension Companion**: Directly scrape and score job descriptions straight from LinkedIn, Indeed, and Glassdoor in one click.
+- [ ] **Advanced LLM-Powered Web Scraping & Crawling**:
+  - [ ] **Crawl4AI Integration**: Leverage [Crawl4AI](https://github.com/unclecode/crawl4AI) for high-performance, asynchronous, and markdown-optimized web crawling of company career portals.
+  - [ ] **ScrapeGraphAI Integration**: Integrate [ScrapeGraphAI](https://github.com/ScrapeGraphAI/Scrapegraph-ai) for multi-agent, schema-driven scraping pipelines that dynamically parse and structure JS-heavy, complex job listing platforms into standard JSON.
+  - [ ] **Anti-Detection Stealth Headers**: Integrate proxy rotation and stealth headful/headless agents to bypass anti-scraping blockades on complex enterprise talent portals.
+- [ ] **Autonomous Cold Outreach & Referral Networker (Business Value)**:
+  - [ ] **Hiring Persona Finder**: Automatically search and map matching hiring managers, technical leads, and alumni on LinkedIn for saved positions.
+  - [ ] **Hyper-Customized Icebreakers**: Generate hyper-tailored, context-aware connection requests and warm cold emails citing mutual interests, recent company news, and target role alignments.
+- [ ] **Smart Interview Simulator & Live Prep Module**:
+  - [ ] **Interactive Audio Mock Interview**: Simulates dynamic tech/behavioral mock interviews tailored to analyzed skill gaps and company-grounded culture.
+  - [ ] **AI Evaluation Matrix**: Provide immediate, granular feedback on answering structures (STAR method), technical soundness, and confidence indicators.
+- [ ] **Multi-Profile & Context-Aware Matchmaking**:
+  - [ ] **Dynamic Resume Vault**: Store and manage multiple resume branches (e.g., Backend, ML/AI, Tech Lead).
+  - [ ] **Auto-Select Optimizer**: Let the engine evaluate the target role and recommend/utilize the highest-converting resume variant automatically.
+- [ ] **Secure Local Auto-Apply Engine**:
+  - [ ] **Autonomous Form Filler**: Provide secure browser-automation agents to auto-fill multi-page Greenhouse, Lever, and Workday applications using encrypted local profile states.
+- [ ] **OpenAI & Claude Native Integrations**:
+  - [ ] Configurable `.env` support for GPT-4o, GPT-4o-mini, and Claude-3-5-Sonnet to select specialized reasoning engines.
+- [ ] **Local LLM Models (Fully Air-Gapped)**:
+  - [ ] Support local, zero-cost semantic profiling via Ollama-served `llama3`, `mistral`, and `gemma2` models on device.
+- [ ] **Browser Extension Companion**:
+  - [ ] Direct browser parsing to scrape, evaluate, and score positions instantly in one click from active browser tabs.
 
 ---
 

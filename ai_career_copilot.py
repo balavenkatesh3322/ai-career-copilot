@@ -2125,6 +2125,267 @@ def cmd_demo(args):
         
     print_panel("Simulation Complete", "You have completed the full capabilities demo! This entire intelligence pipeline is fully interactive.\n\nNext, run 'aicc parse-resume' to ingest your own resume, or run track commands on real roles.", "blue")
 
+def cmd_liveness(args):
+    print_panel("Pipeline Integrity - Liveness Verification", "Verifying active recruitment status and checking for expired listings...")
+    state = load_state()
+    if not state.get("jobs"):
+        print_warning("No jobs saved in your tracking system yet. Add some first.")
+        return
+    
+    import urllib.request
+    import urllib.error
+    import re
+    
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    }
+    
+    expired_count = 0
+    checked_count = 0
+    
+    for job in state["jobs"]:
+        url = job.get("url")
+        if not url:
+            desc = job.get("description", "")
+            match = re.search(r'https?://[^\s\)]+', desc)
+            if match:
+                url = match.group(0).rstrip('.,;:')
+        
+        if not url:
+            print_info(f"Job '{job['title']}' at {job['company']} (ID: {job['id']}) has no source URL. Performing description keyword fallback...")
+            is_active = "expired" not in job.get("description", "").lower() and "closed" not in job.get("description", "").lower()
+            job["liveness"] = "Active" if is_active else "Expired"
+            if not is_active:
+                expired_count += 1
+            checked_count += 1
+            continue
+            
+        print_info(f"Checking {job['title']} at {job['company']}: {url}...")
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=5) as response:
+                html = response.read().decode('utf-8', errors='ignore').lower()
+                
+                closed_keywords = [
+                    "job is no longer available",
+                    "no longer accepting applications",
+                    "this job has expired",
+                    "position has been filled",
+                    "listing is closed",
+                    "career opportunities are closed",
+                    "404 not found",
+                    "page not found"
+                ]
+                
+                is_closed = any(kw in html for kw in closed_keywords)
+                if is_closed:
+                    job["liveness"] = "Expired"
+                    print_warning(f"  ➔ Listing marked as [bold red]EXPIRED[/bold red] (closure signals detected in webpage body).")
+                    expired_count += 1
+                else:
+                    job["liveness"] = "Active"
+                    print_success(f"  ➔ Listing is [bold green]ACTIVE[/bold green] (200 OK, recruiting signals healthy).")
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                job["liveness"] = "Expired"
+                print_warning(f"  ➔ Listing marked as [bold red]EXPIRED[/bold red] (HTTP {e.code} Page Not Found).")
+                expired_count += 1
+            else:
+                job["liveness"] = "Active"
+                print_info(f"  ➔ Listing marked as [bold green]ACTIVE[/bold green] (HTTP {e.code} - cloud security active).")
+        except Exception as e:
+            job["liveness"] = "Expired"
+            print_warning(f"  ➔ Listing marked as [bold red]EXPIRED[/bold red] (Host unreachable or connection failed).")
+            expired_count += 1
+            
+        checked_count += 1
+        
+    save_state(state)
+    print_success(f"Liveness check complete! Verified {checked_count} positions. Found {expired_count} expired listings.")
+
+def cmd_analytics(args):
+    print_panel("AI Career Copilot - Advanced Funnel Analytics", "Synthesizing full conversion funnel and compatibility metrics...")
+    state = load_state()
+    jobs = state.get("jobs", [])
+    if not jobs:
+        print_warning("No tracked applications in state database yet. Add positions to visualize analytics.")
+        return
+        
+    total_jobs = len(jobs)
+    statuses = {}
+    scored_jobs = 0
+    total_score = 0
+    
+    for job in jobs:
+        st = job.get("status", "Saved")
+        statuses[st] = statuses.get(st, 0) + 1
+        
+        score_obj = job.get("score")
+        if score_obj and isinstance(score_obj, dict) and "overallScore" in score_obj:
+            total_score += score_obj["overallScore"]
+            scored_jobs += 1
+        elif isinstance(job.get("score"), (int, float)):
+            total_score += job["score"]
+            scored_jobs += 1
+            
+    saved_count = statuses.get("Saved", 0) + statuses.get("saved", 0)
+    applied_count = statuses.get("Applied", 0) + statuses.get("applied", 0)
+    interview_count = statuses.get("Interviewing", 0) + statuses.get("interviewing", 0) + statuses.get("Interview", 0)
+    offer_count = statuses.get("Offer", 0) + statuses.get("offer", 0)
+    rejected_count = statuses.get("Rejected", 0) + statuses.get("rejected", 0)
+    discarded_count = statuses.get("Discarded", 0) + statuses.get("discarded", 0)
+    
+    total_applied = applied_count + interview_count + offer_count + rejected_count + discarded_count
+    total_responses = interview_count + offer_count + rejected_count + discarded_count
+    
+    response_rate = (total_responses / total_applied * 100) if total_applied > 0 else 0.0
+    offer_rate = (offer_count / total_applied * 100) if total_applied > 0 else 0.0
+    avg_fit_score = (total_score / scored_jobs) if scored_jobs > 0 else 0.0
+    
+    if CONSOLE_AVAILABLE:
+        table = Table(title="[bold cyan]APPLICATION FUNNEL ANALYSIS[/bold cyan]", box=box.ROUNDED, expand=True)
+        table.add_column("Pipeline Stage", style="bold white")
+        table.add_column("Count", style="cyan", justify="right")
+        table.add_column("Percentage of Total", style="yellow", justify="right")
+        
+        stages = [
+            ("Saved Listings (Discovery)", saved_count),
+            ("Submitted Applications (Applied)", applied_count),
+            ("Active Interviews (Interviewing)", interview_count),
+            ("Secured Offers (Offer)", offer_count),
+            ("Rejected Outcomes (Rejected)", rejected_count),
+            ("Discarded/Expired (Discarded)", discarded_count)
+        ]
+        
+        for stage, count in stages:
+            pct = (count / total_jobs * 100) if total_jobs > 0 else 0.0
+            table.add_row(stage, str(count), f"{pct:.1f}%")
+            
+        console.print(table)
+        
+        metrics_text = (
+            f"[bold cyan]Total Tracked Roles:[/bold cyan] {total_jobs}\n"
+            f"[bold cyan]Scored Profiles:[/bold cyan]      {scored_jobs} / {total_jobs} ({ (scored_jobs/total_jobs*100) if total_jobs > 0 else 0:.1f}%)\n"
+            f"[bold green]Average Compatibility Fit Score:[/bold green] {avg_fit_score:.1f}%\n"
+            f"[bold green]Response Rate (Interview/Offer/Reject):[/bold green] {response_rate:.1f}% (Based on {total_applied} applied positions)\n"
+            f"[bold green]Offer Conversion Rate:[/bold green]               {offer_rate:.1f}%"
+        )
+        console.print(Panel(metrics_text, title="[bold yellow]KEY METRIC INDICATORS[/bold yellow]", border_style="yellow", box=box.ROUNDED))
+    else:
+        print("\n=== APPLICATION FUNNEL ANALYSIS ===")
+        print(f"Saved Listings:          {saved_count} ({(saved_count/total_jobs*100) if total_jobs > 0 else 0:.1f}%)")
+        print(f"Applied Applications:    {applied_count} ({(applied_count/total_jobs*100) if total_jobs > 0 else 0:.1f}%)")
+        print(f"Active Interviews:       {interview_count} ({(interview_count/total_jobs*100) if total_jobs > 0 else 0:.1f}%)")
+        print(f"Secured Offers:          {offer_count} ({(offer_count/total_jobs*100) if total_jobs > 0 else 0:.1f}%)")
+        print(f"Rejected:                {rejected_count} ({(rejected_count/total_jobs*100) if total_jobs > 0 else 0:.1f}%)")
+        print(f"Discarded/Closed:        {discarded_count} ({(discarded_count/total_jobs*100) if total_jobs > 0 else 0:.1f}%)")
+        print("-" * 40)
+        print(f"Total Tracked Positions:  {total_jobs}")
+        print(f"Average Compatibility:    {avg_fit_score:.1f}%")
+        print(f"Pipeline Response Rate:   {response_rate:.1f}%")
+        print(f"Offer Conversion Rate:    {offer_rate:.1f}%")
+        print("=" * 40 + "\n")
+
+def cmd_clean(args):
+    dry_run = getattr(args, "dry_run", False)
+    mode_text = " (DRY RUN - No changes will be saved)" if dry_run else ""
+    print_panel("Pipeline Integrity - Deduplication and Status Normalization" + mode_text, "Scanning tracked jobs for duplicate listings and normalizing status fields...")
+    
+    state = load_state()
+    jobs = state.get("jobs", [])
+    if not jobs:
+        print_warning("No jobs saved in your tracking system yet.")
+        return
+        
+    initial_count = len(jobs)
+    
+    # 1. Normalization
+    normalized_count = 0
+    status_mapping = {
+        "saved": "Saved",
+        "saved listings": "Saved",
+        "applied": "Applied",
+        "applying": "Applied",
+        "interviewing": "Interviewing",
+        "interview": "Interviewing",
+        "interviews": "Interviewing",
+        "offer": "Offer",
+        "offered": "Offer",
+        "rejected": "Rejected",
+        "reject": "Rejected",
+        "discarded": "Discarded",
+        "discard": "Discarded"
+    }
+    
+    for job in jobs:
+        old_status = job.get("status", "Saved")
+        normalized_status = status_mapping.get(old_status.strip().lower(), old_status)
+        if normalized_status != old_status:
+            print_info(f"Normalizing status for job '{job['title']}' at {job['company']}: '{old_status}' ➔ '{normalized_status}'")
+            job["status"] = normalized_status
+            normalized_count += 1
+            
+    # 2. Deduplication
+    cleaned_jobs = []
+    removed_jobs = []
+    
+    def is_similar_title(t1, t2):
+        t1_words = set(t1.lower().replace("-", " ").replace("/", " ").split())
+        t2_words = set(t2.lower().replace("-", " ").replace("/", " ").split())
+        if not t1_words or not t2_words:
+            return False
+        intersection = t1_words.intersection(t2_words)
+        overlap = len(intersection) / min(len(t1_words), len(t2_words))
+        return overlap >= 0.7
+        
+    for job in jobs:
+        duplicate_found = False
+        for existing_job in cleaned_jobs:
+            if existing_job["company"].strip().lower() == job["company"].strip().lower():
+                if is_similar_title(existing_job["title"], job["title"]):
+                    duplicate_found = True
+                    print_warning(f"Duplicate detected: '{job['title']}' vs '{existing_job['title']}' at {job['company']}.")
+                    
+                    status_ranks = {"Offer": 4, "Interviewing": 3, "Applied": 2, "Saved": 1, "Rejected": 0, "Discarded": 0}
+                    job_rank = status_ranks.get(job.get("status"), 1)
+                    existing_rank = status_ranks.get(existing_job.get("status"), 1)
+                    
+                    keep_current = False
+                    if job_rank > existing_rank:
+                        keep_current = True
+                    elif job_rank == existing_rank:
+                        job_score = job.get("score", {}).get("overallScore") if isinstance(job.get("score"), dict) else job.get("score")
+                        existing_score = existing_job.get("score", {}).get("overallScore") if isinstance(existing_job, dict) and isinstance(existing_job.get("score"), dict) else existing_job.get("score")
+                        
+                        job_score_val = job_score if isinstance(job_score, (int, float)) else 0
+                        existing_score_val = existing_score if isinstance(existing_score, (int, float)) else 0
+                        
+                        if job_score_val > existing_score_val:
+                            keep_current = True
+                            
+                    if keep_current:
+                        print_info(f"  ➔ Keeping '{job['title']}' (more advanced status/score) and discarding '{existing_job['title']}'")
+                        removed_jobs.append(existing_job)
+                        cleaned_jobs.remove(existing_job)
+                        cleaned_jobs.append(job)
+                    else:
+                        print_info(f"  ➔ Keeping '{existing_job['title']}' and discarding '{job['title']}'")
+                        removed_jobs.append(job)
+                    break
+                    
+        if not duplicate_found:
+            cleaned_jobs.append(job)
+            
+    dedup_count = len(removed_jobs)
+    
+    if not dry_run:
+        state["jobs"] = cleaned_jobs
+        save_state(state)
+        print_success(f"Pipeline cleaning complete! Statuses normalized: {normalized_count}. Duplicate positions removed: {dedup_count}.")
+        print_success(f"Successfully optimized tracker state: {initial_count} listings ➔ {len(cleaned_jobs)} listings.")
+    else:
+        print_info(f"[Dry Run Summary] Statuses that would be normalized: {normalized_count}. Duplicates that would be removed: {dedup_count}.")
+
 def print_welcome_help():
     if not CONSOLE_AVAILABLE:
         print("""
@@ -2146,6 +2407,9 @@ Commands:
   apply                     Tailor cover letter + resume achievement bullets
   track                     Visualize application pipeline funnel
   report                    Generate beautiful HTML executive decision-making report
+  liveness                  Verify active recruitment status of saved/scraped listings
+  analytics                 Display multi-dimensional conversion funnel metrics
+  clean                     Deduplicate similar roles and normalize status fields
 
 Example:
   aicc analyze-resume --file resume.pdf --role "Data Scientist"
@@ -2226,6 +2490,21 @@ Example:
         "report", 
         "Generate a highly detailed executive HTML decision report", 
         "aicc report"
+    )
+    table.add_row(
+        "liveness", 
+        "Verify active recruitment status of saved/scraped listing URLs", 
+        "aicc liveness"
+    )
+    table.add_row(
+        "analytics", 
+        "Synthesize conversion funnel analytics and response metrics", 
+        "aicc analytics"
+    )
+    table.add_row(
+        "clean", 
+        "Deduplicate similar tracked roles and normalize status terms", 
+        "aicc clean [--dry-run]"
     )
     
     console.print(table)
@@ -2311,6 +2590,16 @@ Example commands:
     report_p = subparsers.add_parser("report", help="Generate beautiful, executive HTML decision-making report")
     report_p.add_argument("--output", "-o", default="ai_career_copilot_report.html", help="Custom output file path for the HTML report")
     
+    # Liveness subcommand
+    subparsers.add_parser("liveness", help="Verify active recruitment status of saved/scraped listing URLs")
+    
+    # Analytics subcommand
+    subparsers.add_parser("analytics", help="Synthesize conversion funnel analytics and response metrics")
+    
+    # Clean subcommand
+    clean_p = subparsers.add_parser("clean", help="Deduplicate similar tracked roles and normalize status terms")
+    clean_p.add_argument("--dry-run", action="store_true", help="Perform dry run with no edits saved to disk")
+    
     args = parser.parse_args()
     
     if args.command == "demo":
@@ -2335,6 +2624,12 @@ Example commands:
         cmd_track(args)
     elif args.command == "report":
         cmd_report(args)
+    elif args.command == "liveness":
+        cmd_liveness(args)
+    elif args.command == "analytics":
+        cmd_analytics(args)
+    elif args.command == "clean":
+        cmd_clean(args)
 
 if __name__ == "__main__":
     main()

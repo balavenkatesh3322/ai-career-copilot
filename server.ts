@@ -323,6 +323,205 @@ ${JSON.stringify(companyResearch || {}, null, 2)}`,
   }
 });
 
+// 6. Pipeline Integrity: Liveness Verification
+app.post("/api/liveness", async (req, res) => {
+  const stateFilePath = path.join(process.cwd(), "ai_career_copilot_state.json");
+  try {
+    if (!fs.existsSync(stateFilePath)) {
+      return res.status(404).json({ error: "State file not found. Initialize tracker first." });
+    }
+    
+    const state = JSON.parse(fs.readFileSync(stateFilePath, "utf8"));
+    if (!state.jobs || state.jobs.length === 0) {
+      return res.json({ success: true, message: "No tracked positions to verify", expiredCount: 0, checkedCount: 0, jobs: [] });
+    }
+    
+    let expiredCount = 0;
+    let checkedCount = 0;
+    
+    for (const job of state.jobs) {
+      let url = job.url;
+      if (!url) {
+        const desc = job.description || "";
+        const match = desc.match(/https?:\/\/[^\s\)]+/);
+        if (match) {
+          url = match[0].replace(/[.,;:)]$/, "");
+        }
+      }
+      
+      if (!url) {
+        const isClosed = /expired|closed/i.test(job.description || "");
+        job.liveness = isClosed ? "Expired" : "Active";
+        if (isClosed) expiredCount++;
+        checkedCount++;
+        continue;
+      }
+      
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+        
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+          },
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        
+        if (response.status === 404 || response.status === 410) {
+          job.liveness = "Expired";
+          expiredCount++;
+        } else {
+          const html = (await response.text()).toLowerCase();
+          const closedKeywords = [
+            "job is no longer available",
+            "no longer accepting applications",
+            "this job has expired",
+            "position has been filled",
+            "listing is closed",
+            "career opportunities are closed",
+            "404 not found",
+            "page not found"
+          ];
+          
+          const isClosed = closedKeywords.some(kw => html.includes(kw));
+          if (isClosed) {
+            job.liveness = "Expired";
+            expiredCount++;
+          } else {
+            job.liveness = "Active";
+          }
+        }
+      } catch (err) {
+        job.liveness = "Expired";
+        expiredCount++;
+      }
+      checkedCount++;
+    }
+    
+    fs.writeFileSync(stateFilePath, JSON.stringify(state, null, 2), "utf8");
+    return res.json({ success: true, expiredCount, checkedCount, jobs: state.jobs });
+  } catch (error: any) {
+    console.error("Error executing liveness verification:", error);
+    return res.status(500).json({ error: error.message || "Failed to execute liveness verification" });
+  }
+});
+
+// 7. Pipeline Integrity: Normalization & Deduplication
+app.post("/api/clean", (req, res) => {
+  const stateFilePath = path.join(process.cwd(), "ai_career_copilot_state.json");
+  try {
+    if (!fs.existsSync(stateFilePath)) {
+      return res.status(404).json({ error: "State file not found. Initialize tracker first." });
+    }
+    
+    const state = JSON.parse(fs.readFileSync(stateFilePath, "utf8"));
+    if (!state.jobs || state.jobs.length === 0) {
+      return res.json({ success: true, normalizedCount: 0, dedupCount: 0, jobs: [] });
+    }
+    
+    const initialCount = state.jobs.length;
+    let normalizedCount = 0;
+    
+    // 1. Status normalization
+    const statusMapping: Record<string, string> = {
+      "saved": "Saved",
+      "saved listings": "Saved",
+      "applied": "Applied",
+      "applying": "Applied",
+      "interviewing": "Interviewing",
+      "interview": "Interviewing",
+      "interviews": "Interviewing",
+      "offer": "Offer",
+      "offered": "Offer",
+      "rejected": "Rejected",
+      "reject": "Rejected",
+      "discarded": "Discarded",
+      "discard": "Discarded"
+    };
+    
+    for (const job of state.jobs) {
+      const oldStatus = job.status || "Saved";
+      const normalizedStatus = statusMapping[oldStatus.trim().toLowerCase()] || oldStatus;
+      if (normalizedStatus !== oldStatus) {
+        job.status = normalizedStatus;
+        normalizedCount++;
+      }
+    }
+    
+    // 2. Deduplication helper (70% word overlap)
+    const isSimilarTitle = (t1: string, t2: string): boolean => {
+      const getWords = (str: string) => new Set(str.toLowerCase().replace(/[-/]/g, " ").split(/\s+/).filter(Boolean));
+      const w1 = getWords(t1);
+      const w2 = getWords(t2);
+      if (w1.size === 0 || w2.size === 0) return false;
+      
+      let intersectCount = 0;
+      for (const word of w1) {
+        if (w2.has(word)) intersectCount++;
+      }
+      
+      const overlap = intersectCount / Math.min(w1.size, w2.size);
+      return overlap >= 0.7;
+    };
+    
+    const cleanedJobs: any[] = [];
+    let dedupCount = 0;
+    
+    for (const job of state.jobs) {
+      let duplicateFound = false;
+      for (let i = 0; i < cleanedJobs.length; i++) {
+        const existingJob = cleanedJobs[i];
+        if (existingJob.company.trim().toLowerCase() === job.company.trim().toLowerCase()) {
+          if (isSimilarTitle(existingJob.title, job.title)) {
+            duplicateFound = true;
+            dedupCount++;
+            
+            const statusRanks: Record<string, number> = { "Offer": 4, "Interviewing": 3, "Applied": 2, "Saved": 1, "Rejected": 0, "Discarded": 0 };
+            const jobRank = statusRanks[job.status] || 1;
+            const existingRank = statusRanks[existingJob.status] || 1;
+            
+            let keepCurrent = false;
+            if (jobRank > existingRank) {
+              keepCurrent = true;
+            } else if (jobRank === existingRank) {
+              const jobScore = job.score?.overallScore || job.score || 0;
+              const existingScore = existingJob.score?.overallScore || existingJob.score || 0;
+              if (jobScore > existingScore) {
+                keepCurrent = true;
+              }
+            }
+            
+            if (keepCurrent) {
+              cleanedJobs[i] = job;
+            }
+            break;
+          }
+        }
+      }
+      
+      if (!duplicateFound) {
+        cleanedJobs.push(job);
+      }
+    }
+    
+    state.jobs = cleanedJobs;
+    fs.writeFileSync(stateFilePath, JSON.stringify(state, null, 2), "utf8");
+    
+    return res.json({
+      success: true,
+      normalizedCount,
+      dedupCount,
+      jobs: state.jobs
+    });
+  } catch (error: any) {
+    console.error("Error executing clean optimization:", error);
+    return res.status(500).json({ error: error.message || "Failed to execute clean optimization" });
+  }
+});
+
 // Vite Middleware & Static Serving Setup
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
