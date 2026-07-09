@@ -1,0 +1,27 @@
+================ DIAGNOSTIC TEST REPORT ================
+Total Tests Run: 9
+Passed: 7
+Failures: 1
+Errors: 1
+========================================================
+
+❌ DETAILED FAILURES:
+
+[1] tests.test_cli_e2e.TestCLICareerCopilotE2E.test_edge_case_invalid_job_ids:
+Traceback (most recent call last):
+  File "/app/applet/tests/test_cli_e2e.py", line 297, in test_edge_case_invalid_job_ids
+    self.assertIn("Job ID 'job-non-existent-123' not found", result_score.stdout or result_score.stderr)
+AssertionError: "Job ID 'job-non-existent-123' not found" not found in "✘ ERROR: No jobs saved in your tracking system yet. Run 'ai-career-copilot \nsearch' first.\n"
+
+==================================================
+
+🔥 DETAILED ERRORS:
+
+[1] tests.test_cli_e2e.TestCLICareerCopilotE2E.test_e2e_data_science_resume:
+Traceback (most recent call last):
+  File "/app/applet/tests/test_cli_e2e.py", line 221, in test_e2e_data_science_resume
+    applied_job = next(j for j in state["jobs"] if j["id"] == job_id)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+==================================================

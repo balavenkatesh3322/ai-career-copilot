@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# AI Career Copilot - CLI Test Suite Runner
+GREEN="\033[0;32m"
+CYAN="\033[0;36m"
+YELLOW="\033[0;33m"
+MAGENTA="\033[0;35m"
+BOLD="\033[1m"
+RESET="\033[0m"
+
+clear
+echo -e "${MAGENTA}${BOLD}================================================================================${RESET}"
+echo -e "${CYAN}${BOLD}                    AI CAREER COPILOT - TEST SUITE RUNNER                       ${RESET}"
+echo -e "${MAGENTA}${BOLD}================================================================================${RESET}"
+echo ""
+
+echo -e "${YELLOW}${BOLD}[*] Starting End-to-End Test Suite...${RESET}"
+python3 -m unittest tests/test_cli_e2e.py -v
+
+TEST_EXIT_CODE=$?
+
+echo ""
+if [ $TEST_EXIT_CODE -eq 0 ]; then
+    echo -e "${GREEN}${BOLD}[✔] All end-to-end CLI functionality test cases passed successfully!${RESET}"
+else
+    echo -e "${RED}${BOLD}[✘] Some test cases failed. Please inspect the logs above to debug.${RESET}"
+fi
+echo -e "${MAGENTA}${BOLD}================================================================================${RESET}"
+
+exit $TEST_EXIT_CODE

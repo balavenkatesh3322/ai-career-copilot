@@ -1,0 +1,6 @@
+{
+  "name": "AI Career Copilot",
+  "description": "An open-source job search assistant that scores your resume fit, researches company alignment, drafts tailored application materials, and tracks your applications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

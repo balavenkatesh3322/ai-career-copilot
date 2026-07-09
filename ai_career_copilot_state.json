@@ -1,0 +1,49 @@
+{
+  "profile": {
+    "name": "Alex Carter",
+    "title": "Senior Full Stack Engineer",
+    "summary": "Passionate senior engineer with 5  years of experience designing high-throughput APIs, polishing interactive React designs, and writing scalable database indices.",
+    "skills": [
+      "TypeScript",
+      "React",
+      "Node.js",
+      "Express",
+      "PostgreSQL",
+      "Tailwind CSS",
+      "Redis",
+      "Docker",
+      "Cloud Run",
+      "Git"
+    ],
+    "experiences": [
+      {
+        "company": "TechScale Solutions   Senior Software Engineer   June 2023 - Present",
+        "role": "Engineer",
+        "duration": "Duration",
+        "bullets": [
+          "Deployed a real-time analytics engine using Redis and PostgreSQL, reducing query latency by 45 .",
+          "Led a team of 4 engineers to migrate legacy monoliths to modular React   Vite setups.",
+          "Built reusable Tailwind CSS component kits reducing visual design inconsistency."
+        ]
+      },
+      {
+        "company": "InnoWeb Inc.   Software Engineer II   Jan 2021 - May 2023",
+        "role": "Engineer",
+        "duration": "Duration",
+        "bullets": [
+          "Engineered server-side API systems in Node.js, handling 20k  concurrent active users safely.",
+          "Integrated payment processing via Stripe, achieving 99.9  billing workflow accuracy."
+        ]
+      }
+    ],
+    "values": [
+      "Product Polish",
+      "Open Source",
+      "Continuous Learning",
+      "Remote-First"
+    ],
+    "email": "alex.carter@example.com",
+    "phone": "1-555-123-4567"
+  },
+  "jobs": []
+}

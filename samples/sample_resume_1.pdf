@@ -1,0 +1,19 @@
+NAME: Alex Carter
+TITLE: Senior Full Stack Engineer
+EMAIL: alex.carter@example.com
+PHONE: +1-555-123-4567
+
+SUMMARY: Passionate senior engineer with 5+ years of experience designing high-throughput APIs, polishing interactive React designs, and writing scalable database indices.
+
+SKILLS: TypeScript, React, Node.js, Express, PostgreSQL, Tailwind CSS, Redis, Docker, Cloud Run, Git
+
+VALUES: Product Polish, Open Source, Continuous Learning, Remote-First
+
+EXPERIENCE: TechScale Solutions | Senior Software Engineer | June 2023 - Present
+- Deployed a real-time analytics engine using Redis and PostgreSQL, reducing query latency by 45%.
+- Led a team of 4 engineers to migrate legacy monoliths to modular React + Vite setups.
+- Built reusable Tailwind CSS component kits reducing visual design inconsistency.
+
+EXPERIENCE: InnoWeb Inc. | Software Engineer II | Jan 2021 - May 2023
+- Engineered server-side API systems in Node.js, handling 20k+ concurrent active users safely.
+- Integrated payment processing via Stripe, achieving 99.9% billing workflow accuracy.

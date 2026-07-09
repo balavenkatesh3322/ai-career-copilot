@@ -1,0 +1,35 @@
+# ==============================================================================
+# AI CAREER COPILOT - ACTIVE CANDIDATE RESUME
+# ==============================================================================
+# INSTRUCTIONS:
+# 1. Edit this file with your own career metrics, skills, and details.
+# 2. Save this file (as resume.txt).
+# 3. Run: python ai_career_copilot.py parse-resume
+# 4. Your profile will be updated and saved to 'ai_career_copilot_state.json'!
+# 
+# Format guidelines:
+# - Standard fields: FIELD: Value
+# - Multiple values: comma-separated (e.g. SKILLS: React, Vue, TypeScript)
+# - Experiences: Start with "EXPERIENCE: Company | Role | Duration", then
+#   list bullet points starting with a dash ("-").
+
+NAME: Alex Carter
+TITLE: Senior Full Stack Engineer
+EMAIL: alex.carter@example.com
+PHONE: +1-555-123-4567
+
+SUMMARY: Passionate senior full-stack engineer with 5+ years of experience designing high-throughput REST APIs, crafting modular React component architectures, and optimizing relational database query performance.
+
+SKILLS: TypeScript, React, Node.js, Express, PostgreSQL, Tailwind CSS, Redis, Docker, Cloud Run, Git, Python
+
+VALUES: Product Polish, Open Source Contribution, Continuous Learning, Remote-First, Technical Excellence
+
+EXPERIENCE: TechScale Solutions | Senior Software Engineer | June 2023 - Present
+- Deployed a real-time analytics pipeline using Redis and PostgreSQL, reducing dashboard load times by 45%.
+- Led a team of 4 engineers to migrate legacy corporate monoliths to modular React + Vite setups.
+- Built reusable Tailwind CSS component kits, reducing frontend design inconsistencies.
+
+EXPERIENCE: InnoWeb Inc. | Software Engineer II | Jan 2021 - May 2023
+- Engineered server-side API endpoints in Node.js, supporting 20k+ concurrent active socket sessions.
+- Integrated third-party payment gateways via Stripe, achieving 99.9% invoice-to-billing accuracy.
+- Mentored 3 junior developers on standard CI/CD and automated test coverage.

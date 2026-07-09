@@ -1,0 +1,10 @@
+README.md
+ai_career_copilot.py
+pyproject.toml
+ai_career_copilot.egg-info/PKG-INFO
+ai_career_copilot.egg-info/SOURCES.txt
+ai_career_copilot.egg-info/dependency_links.txt
+ai_career_copilot.egg-info/entry_points.txt
+ai_career_copilot.egg-info/requires.txt
+ai_career_copilot.egg-info/top_level.txt
+tests/test_cli_e2e.py
