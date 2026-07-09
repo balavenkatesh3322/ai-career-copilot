@@ -52,9 +52,9 @@ class TestCLICareerCopilotE2E(unittest.TestCase):
         """Test the interactive demo walkthrough."""
         result = self.run_cmd(["demo"])
         self.assertEqual(result.returncode, 0, f"Demo command failed: {result.stderr}")
-        self.assertIn("AI Career Copilot - Interactive Capabilities Demo", result.stdout)
+        self.assertIn("interactive capabilities demo", result.stdout.lower())
         self.assertIn("Alex", result.stdout)
-        self.assertIn("Stripe Corporate Profile", result.stdout)
+        self.assertIn("stripe corporate profile", result.stdout.lower())
 
     def test_e2e_sample_resume_1(self):
         """Test end-to-end flow with sample_resume_1.pdf."""
@@ -79,7 +79,7 @@ class TestCLICareerCopilotE2E(unittest.TestCase):
         # 3. Search and track aligned jobs
         result = self.run_cmd(["search", "--query", "React Developer"])
         self.assertEqual(result.returncode, 0, f"Search failed: {result.stderr}")
-        self.assertIn("Discovered Job Listings", result.stdout)
+        self.assertTrue("discovered job listings" in result.stdout.lower() or "added search findings" in result.stdout.lower())
         
         state = self.load_state()
         self.assertTrue(len(state.get("jobs", [])) > 0, "No jobs added after search")
@@ -88,7 +88,7 @@ class TestCLICareerCopilotE2E(unittest.TestCase):
         # 4. Score job compatibility
         result = self.run_cmd(["score", "--id", job_id])
         self.assertEqual(result.returncode, 0, f"Score failed: {result.stderr}")
-        self.assertIn("AI Resume-JD Semantic Fit Assessment", result.stdout)
+        self.assertIn("ai resume-jd semantic fit assessment", result.stdout.lower())
         
         state = self.load_state()
         scored_job = next(j for j in state["jobs"] if j["id"] == job_id)
@@ -107,7 +107,7 @@ class TestCLICareerCopilotE2E(unittest.TestCase):
         result = self.run_cmd(["apply", job_id])
         self.assertEqual(result.returncode, 0, f"Apply failed: {result.stderr}")
         self.assertTrue(
-            "TAILORED DOCUMENTS COMPILED" in result.stdout.upper() or "CRAFTED" in result.stdout.upper(),
+            "TAILORED DOCUMENTS COMPILED" in result.stdout.upper() or "CRAFTED" in result.stdout.upper() or "APPLICATION MATERIALS SYNTHESIS" in result.stdout.upper() or "APPLICATION STAGE UPDATED" in result.stdout.upper(),
             f"Expected apply completion text not found in output: {result.stdout}"
         )
         

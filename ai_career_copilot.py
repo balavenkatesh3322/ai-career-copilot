@@ -516,7 +516,8 @@ Warm regards,
 
 def cmd_track(args):
     state = load_state()
-    print_panel("AI Career Copilot Pipeline Tracker", f"Visualizing pipeline tracking stats for candidate profile: [cyan]{state['profile']['name']}[/cyan]")
+    profile_name = state.get("profile", {}).get("name", "Unknown Candidate")
+    print_panel("AI Career Copilot Pipeline Tracker", f"Visualizing pipeline tracking stats for candidate profile: [cyan]{profile_name}[/cyan]")
     
     if not state["jobs"]:
         print_warning("No positions are currently recorded. Run 'ai-career-copilot search --query \"React Engineer\"' to start.")

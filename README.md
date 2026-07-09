@@ -235,6 +235,89 @@ Learn how to utilize each of the `aicc` utility commands below. Expand a command
 
 ---
 
+## 🔄 End-to-End Core Workflow: How It Works Step-by-Step
+
+AI Career Copilot acts as an intelligent career sales pipeline. Each terminal command or Web UI interaction modifies or queries the local offline database (`ai_career_copilot_state.json`) in a structured, sequential pipeline:
+
+```text
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                 │
+│                          AI CAREER COPILOT FLOW PIPELINE                        │
+│                                                                                 │
+│   1. PROFILE INGESTION         2. JOB CRAWLING/DISCOVERY    3. SEMANTIC SCORING │
+│   ┌────────────────────────┐   ┌────────────────────────┐   ┌─────────────────┐ │
+│   │ aicc parse-resume      │──>│ aicc search            │──>│ aicc score      │ │
+│   │ Ingests Resume PDF/Text│   │ Scrapes live matching  │   │ Computes multi- │ │
+│   │ & LinkedIn profiles    │   │ jobs from portal URLs  │   │ dim alignment   │ │
+│   └────────────────────────┘   └────────────────────────┘   └────────┬────────┘ │
+│                                                                      │          │
+│                                                                      ▼          │
+│   6. REPORTING & TRACKING      5. MATERIAL TAILORING        4. CULTURE RESEARCH │
+│   ┌────────────────────────┐   ┌────────────────────────┐   ┌─────────────────┐ │
+│   │ aicc report & track    │<──│ aicc apply             │<──│ aicc research   │ │
+│   │ Generates decision HTML│   │ Customizes cover letter│   │ Conducts deep   │ │
+│   │ report + Kanban status │   │ & resume achievements  │   │ corporate prep  │ │
+│   └────────────────────────┘   └────────────────────────┘   └─────────────────┘ │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 📋 Walkthrough Steps
+
+#### **Step 1: Resume Ingestion (`parse-resume`)**
+*   **Action**: Ingest your resume to seed your core candidate profile.
+*   **CLI Command**:
+    ```bash
+    aicc parse-resume --file samples/sample_resume_1.pdf
+    ```
+*   **What happens under the hood**: The PDF/text is parsed. The system structures the data (Candidate Name, Title, Summary, Skills, Experiences, Values) and saves it under the `"profile"` key in `ai_career_copilot_state.json`.
+
+#### **Step 2: Aligned Job Discovery (`search`)**
+*   **Action**: Crawl and discover new jobs based on target roles.
+*   **CLI Command**:
+    ```bash
+    aicc search --query "React Developer"
+    ```
+*   **What happens under the hood**: The system searches career endpoints for matching listings, grabs position details, and records them in the `"jobs"` array within the state file as `Saved` listings with unique IDs (e.g., `job-google`).
+
+#### **Step 3: Multi-Dimensional Alignment Scoring (`score`)**
+*   **Action**: Score your resume's compatibility against a discovered job description.
+*   **CLI Command**:
+    ```bash
+    aicc score --id job-google
+    ```
+*   **What happens under the hood**: Evaluates compatibility, outputs an overall fit percentage, grades skill matching/gaps, and provides a clear strategic justification. The scored details are merged directly into that specific job item in the database.
+
+#### **Step 4: Corporate Value Grounded Research (`research`)**
+*   **Action**: Deep dive into corporate values to prep for conversations.
+*   **CLI Command**:
+    ```bash
+    aicc research Google
+    ```
+*   **What happens under the hood**: Fetches public cultural signals, core tech stacks, and values for the company, then formulates deep, custom interviewer questions highlighting candidate alignment.
+
+#### **Step 5: Document Synthesis (`apply`)**
+*   **Action**: Tailor application materials for specific high-scoring target roles.
+*   **CLI Command**:
+    ```bash
+    aicc apply job-google
+    ```
+*   **What happens under the hood**: Synthesizes a custom-tailored cover letter and transforms resume bullet achievements to match company terminology. This output is stored directly under the target job's `"materials"` key and printed to console.
+
+#### **Step 6: Reporting & Funnel Management (`track` & `report`)**
+*   **Action**: Visualize your application funnel and export beautiful offline-ready HTML reports.
+*   **CLI Commands**:
+    ```bash
+    # View visual terminal Kanban board
+    aicc track
+    
+    # Generate visual executive HTML report
+    aicc report --output report/my_career_report.html
+    ```
+*   **What happens under the hood**: `track` prints an ASCII-styled table of current applications. `report` synthesizes an elegant, interactive executive-ready HTML dashboard containing alignment statistics, recommendations, and tailored files.
+
+---
+
 ## 🗄️ Offline-First Local Data Format
 
 All profile records and application statuses are stored safely on your system inside a single JSON tracking database: `ai_career_copilot_state.json`.

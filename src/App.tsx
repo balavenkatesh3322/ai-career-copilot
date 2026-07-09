@@ -31,7 +31,7 @@ import {
   Terminal
 } from "lucide-react";
 import { DEFAULT_PROFILE, EXAMPLE_JOBS } from "./data";
-import { CandidateProfile, JobPosting, FitScore, CompanyResearch, ApplicationMaterials, ApplicationStage } from "./types";
+import { CandidateProfile, JobPosting, FitScore, CompanyResearch, ApplicationMaterials, ApplicationStage, InterviewQuestion } from "./types";
 
 export default function App() {
   // Synchronized state with backend json state file
@@ -54,6 +54,18 @@ export default function App() {
   const [editEmail, setEditEmail] = useState("alex.carter@example.com");
   const [editPhone, setEditPhone] = useState("+1 (555) 019-2834");
 
+  // Interview Prep tracking and form states
+  const [newQuestionText, setNewQuestionText] = useState("");
+  const [newQuestionStage, setNewQuestionStage] = useState<"Screening" | "Technical" | "Behavioral" | "System Design" | "Managerial" | "Other">("Behavioral");
+  const [newQuestionDifficulty, setNewQuestionDifficulty] = useState<"Easy" | "Medium" | "Hard">("Medium");
+  const [generatingAnswerId, setGeneratingAnswerId] = useState<string | null>(null);
+  const [activeSuggestion, setActiveSuggestion] = useState<{
+    questionId: string;
+    answerDraft: string;
+    strategyPoints: string[];
+    starStructure?: { situation?: string; task?: string; action?: string; result?: string };
+  } | null>(null);
+
   // New Job state
   const [isAddingJob, setIsAddingJob] = useState(false);
   const [newJobCompany, setNewJobCompany] = useState("");
@@ -62,6 +74,44 @@ export default function App() {
   const [newJobUrl, setNewJobUrl] = useState("");
   const [newJobNotes, setNewJobNotes] = useState("");
 
+  // Helper to ensure each job has default Q&As if none exist
+  const ensureInterviewQuestions = (jobList: JobPosting[], currentProfileSkills: string[]): JobPosting[] => {
+    return jobList.map(job => {
+      if (job.interviewQuestionsList && job.interviewQuestionsList.length > 0) {
+        return job;
+      }
+      
+      const skillsToUse = currentProfileSkills.length > 0 ? currentProfileSkills : ["TypeScript", "React", "Node.js"];
+      const defaultQs: InterviewQuestion[] = [
+        {
+          id: `${job.id}-q1`,
+          question: `Tell me about yourself, your background, and why you are the perfect candidate for the ${job.title} role at ${job.company}.`,
+          answer: "",
+          difficulty: "Medium",
+          stage: "Behavioral",
+          isCustom: false
+        },
+        {
+          id: `${job.id}-q2`,
+          question: `How do your specific technical skills (like ${skillsToUse.slice(0, 5).join(", ")}) directly solve the requirements stated for this position at ${job.company}?`,
+          answer: "",
+          difficulty: "Medium",
+          stage: "Technical",
+          isCustom: false
+        },
+        {
+          id: `${job.id}-q3`,
+          question: `Describe a challenging engineering or communication roadblock you encountered. How did you diagnose, resolve, and measure the results?`,
+          answer: "",
+          difficulty: "Hard",
+          stage: "Behavioral",
+          isCustom: false
+        }
+      ];
+      return { ...job, interviewQuestionsList: defaultQs };
+    });
+  };
+
   // Load state from backend on mount
   useEffect(() => {
     const loadState = async () => {
@@ -69,23 +119,25 @@ export default function App() {
         const response = await fetch("/api/state");
         if (response.ok) {
           const data = await response.json();
+          let loadedProfile = profile;
           if (data.profile) {
             setProfile(data.profile);
             setEditName(data.profile.name);
             setEditTitle(data.profile.title);
             setEditSummary(data.profile.summary);
+            loadedProfile = data.profile;
           }
           if (data.jobs && data.jobs.length > 0) {
-            setJobs(data.jobs);
+            setJobs(ensureInterviewQuestions(data.jobs, loadedProfile.skills));
           } else {
-            setJobs(EXAMPLE_JOBS);
+            setJobs(ensureInterviewQuestions(EXAMPLE_JOBS, loadedProfile.skills));
           }
         } else {
-          setJobs(EXAMPLE_JOBS);
+          setJobs(ensureInterviewQuestions(EXAMPLE_JOBS, profile.skills));
         }
       } catch (error) {
         console.warn("Failed to load initial state, using default example jobs:", error);
-        setJobs(EXAMPLE_JOBS);
+        setJobs(ensureInterviewQuestions(EXAMPLE_JOBS, profile.skills));
       } finally {
         setHasLoaded(true);
       }
@@ -326,6 +378,236 @@ export default function App() {
     } finally {
       setIsParsingResume(false);
     }
+  };
+
+  // ==========================================
+  // Interview Prep & Community Sharing Handlers
+  // ==========================================
+
+  const handleAddQuestion = (jobId: string) => {
+    if (!newQuestionText.trim()) return;
+    
+    const newQuestion: InterviewQuestion = {
+      id: `q-${Date.now()}`,
+      question: newQuestionText.trim(),
+      answer: "",
+      difficulty: newQuestionDifficulty,
+      stage: newQuestionStage,
+      isCustom: true
+    };
+
+    setJobs(prev => prev.map(job => {
+      if (job.id !== jobId) return job;
+      const currentList = job.interviewQuestionsList || [];
+      return {
+        ...job,
+        interviewQuestionsList: [...currentList, newQuestion]
+      };
+    }));
+
+    setNewQuestionText("");
+  };
+
+  const handleUpdateAnswer = (jobId: string, questionId: string, answerText: string) => {
+    setJobs(prev => prev.map(job => {
+      if (job.id !== jobId) return job;
+      return {
+        ...job,
+        interviewQuestionsList: (job.interviewQuestionsList || []).map(q => 
+          q.id === questionId ? { ...q, answer: answerText } : q
+        )
+      };
+    }));
+  };
+
+  const handleUpdateNotes = (jobId: string, questionId: string, notesText: string) => {
+    setJobs(prev => prev.map(job => {
+      if (job.id !== jobId) return job;
+      return {
+        ...job,
+        interviewQuestionsList: (job.interviewQuestionsList || []).map(q => 
+          q.id === questionId ? { ...q, notes: notesText } : q
+        )
+      };
+    }));
+  };
+
+  const handleDeleteQuestion = (jobId: string, questionId: string) => {
+    setJobs(prev => prev.map(job => {
+      if (job.id !== jobId) return job;
+      return {
+        ...job,
+        interviewQuestionsList: (job.interviewQuestionsList || []).filter(q => q.id !== questionId)
+      };
+    }));
+    if (activeSuggestion && activeSuggestion.questionId === questionId) {
+      setActiveSuggestion(null);
+    }
+  };
+
+  const handleGenerateStarAnswer = async (job: JobPosting, question: InterviewQuestion) => {
+    setGeneratingAnswerId(question.id);
+    setActiveSuggestion(null);
+    try {
+      const response = await fetch("/api/interview/suggest-answer", {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({
+          question: question.question,
+          jobTitle: job.title,
+          company: job.company,
+          jobDescription: job.description,
+          profile
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to generate suggested answer");
+      }
+
+      const data = await response.json();
+      setActiveSuggestion({
+        questionId: question.id,
+        answerDraft: data.answerDraft || "",
+        strategyPoints: data.strategyPoints || [],
+        starStructure: data.starStructure
+      });
+    } catch (err) {
+      console.error("Failed to generate AI answer:", err);
+      // Fallback
+      setActiveSuggestion({
+        questionId: question.id,
+        answerDraft: `**Situation**: We faced a challenge aligning with stakeholder expectations under tight timelines for ${job.title}.\n\n**Task**: My objective was to ensure we deployed high-quality deliverables while maintaining team focus.\n\n**Action**: I conducted rapid architecture alignment, leveraged my skills in ${profile.skills.slice(0, 3).join(", ") || "software engineering"}, and set up clear milestones.\n\n**Result**: We shipped the feature 15% ahead of schedule with zero major production incidents.`,
+        strategyPoints: [
+          "Be direct and use measurable key results where possible.",
+          "Keep eye contact and present the challenge objectively.",
+          "Highlight your proactive communication style."
+        ],
+        starStructure: {
+          situation: "Faced a challenge aligning with stakeholders.",
+          task: "Ensure high-quality delivery under a tight timeline.",
+          action: `Conducted rapid alignment using ${profile.skills.slice(0, 3).join(", ") || "software engineering"}.`,
+          result: "Shipped 15% ahead of schedule with zero major issues."
+        }
+      });
+    } finally {
+      setGeneratingAnswerId(null);
+    }
+  };
+
+  const handleApplySuggestion = (jobId: string, questionId: string) => {
+    if (!activeSuggestion) return;
+    handleUpdateAnswer(jobId, questionId, activeSuggestion.answerDraft);
+    setActiveSuggestion(null);
+  };
+
+  const handleExportPrepGuide = (job: JobPosting) => {
+    const qList = job.interviewQuestionsList || [];
+    let md = `# AI Interview Prep Guide: ${job.title} at ${job.company}\n\n`;
+    md += `*Generated dynamically via AI Career Copilot for ${profile.name} (${profile.title})*\n\n`;
+    md += `---\n\n`;
+    md += `## 📋 CANDIDATE PROFILE ARCHITECT\n`;
+    md += `- **Name**: ${profile.name}\n`;
+    md += `- **Role Target**: ${profile.title}\n`;
+    md += `- **Summary**: ${profile.summary}\n`;
+    md += `- **Core Skills Matrix**: ${profile.skills.join(", ")}\n\n`;
+    md += `## 🏢 TARGET POSITION METADATA\n`;
+    md += `- **Company**: ${job.company}\n`;
+    md += `- **Job Title**: ${job.title}\n`;
+    md += `- **Status**: ${job.status}\n`;
+    if (job.url) md += `- **Link**: [Original Job Post](${job.url})\n`;
+    md += `\n---\n\n`;
+    md += `## 🧠 INTERVIEW QUESTIONS & COMPANION STUDY TRACK\n\n`;
+    
+    if (qList.length === 0) {
+      md += `*No questions logged in this guide yet. Add custom Q&As inside the dashboard to compile your study plan.*\n`;
+    } else {
+      qList.forEach((q, idx) => {
+        md += `### ${idx + 1}. [${q.stage || "General"} - ${q.difficulty || "Medium"}] ${q.question}\n\n`;
+        md += `#### **Candidate Answer Draft**\n`;
+        if (q.answer && q.answer.trim()) {
+          md += `${q.answer}\n\n`;
+        } else {
+          md += `*No answer draft compiled yet. Use our STAR answer generator in the dashboard to kickstart this answer.*\n\n`;
+        }
+        if (q.notes) {
+          md += `#### **Personal Notes / Memory Hooks**\n`;
+          md += `> ${q.notes}\n\n`;
+        }
+        md += `\n`;
+      });
+    }
+
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `${job.company.replace(/\s+/g, "_").toLowerCase()}_interview_prep_guide.md`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleExportJson = (job: JobPosting) => {
+    const qList = job.interviewQuestionsList || [];
+    const exportData = {
+      company: job.company,
+      title: job.title,
+      exportedAt: new Date().toISOString(),
+      questions: qList
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `${job.company.replace(/\s+/g, "_").toLowerCase()}_shared_interview_questions.json`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleImportJson = (jobId: string, file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const importedData = JSON.parse(text);
+        const importedQuestions = importedData.questions || importedData || [];
+        
+        if (!Array.isArray(importedQuestions)) {
+          alert("Invalid file format. Please upload a valid shared interview questions JSON file.");
+          return;
+        }
+
+        const parsedQuestions: InterviewQuestion[] = importedQuestions.map((q: any) => ({
+          id: `imported-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+          question: q.question || "Unknown question?",
+          answer: q.answer || "",
+          difficulty: q.difficulty || "Medium",
+          stage: q.stage || "Behavioral",
+          isCustom: true,
+          notes: q.notes || ""
+        }));
+
+        setJobs(prev => prev.map(job => {
+          if (job.id !== jobId) return job;
+          const currentList = job.interviewQuestionsList || [];
+          // Avoid exact duplicate questions
+          const filteredImports = parsedQuestions.filter(
+            impQ => !currentList.some(currQ => currQ.question.toLowerCase().trim() === impQ.question.toLowerCase().trim())
+          );
+          return {
+            ...job,
+            interviewQuestionsList: [...currentList, ...filteredImports]
+          };
+        }));
+      } catch (err) {
+        console.error("Failed to parse imported Q&A file:", err);
+        alert("Error parsing Q&A file. Make sure it's a valid JSON exported from our platform.");
+      }
+    };
+    reader.readAsText(file);
   };
 
   // 5. Track custom role
@@ -1285,6 +1567,325 @@ export default function App() {
                         </p>
                       </div>
                     )}
+                  </div>
+
+                  {/* 4. Interactive Interview Q&A Track & Community Share Hub */}
+                  <div className="space-y-3" id="interview-prep-section">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 font-display flex items-center gap-1.5">
+                      <HelpCircle className="w-4 h-4 text-violet-600" />
+                      <span>Interview Prep & Peer Sharing Hub</span>
+                    </h4>
+
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4.5 space-y-4">
+                      {/* Community Peer Exchange controls */}
+                      <div className="bg-gradient-to-r from-violet-500/10 to-indigo-500/10 rounded-xl p-3.5 border border-indigo-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div className="space-y-1 text-left">
+                          <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider block">Peer Study Exchange</span>
+                          <p className="text-[11px] text-slate-600 leading-relaxed max-w-md">
+                            Collaborate on interviews! Export your custom drafted questions to share with peers, or import a JSON question set from a classmate to test yourself.
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleExportPrepGuide(activeJob)}
+                            className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[10px] font-bold transition flex items-center gap-1 cursor-pointer"
+                            title="Download beautiful Markdown Study Guide"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>Export Guide (MD)</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExportJson(activeJob)}
+                            className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition flex items-center gap-1 cursor-pointer"
+                            title="Export questions package for other users"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>Export Q&A JSON</span>
+                          </button>
+                          <label className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition flex items-center gap-1 cursor-pointer">
+                            <FileUp className="w-3 h-3" />
+                            <span>Import Shared Q&As</span>
+                            <input
+                              type="file"
+                              accept=".json"
+                              className="hidden"
+                              onChange={(e) => {
+                                if (e.target.files && e.target.files[0]) {
+                                  handleImportJson(activeJob.id, e.target.files[0]);
+                                  e.target.value = "";
+                                }
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Add custom question form */}
+                      <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3 text-left">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Log a Question Asked or Anticipated</span>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+                          <div className="md:col-span-2">
+                            <input
+                              type="text"
+                              placeholder="e.g. 'How do you handle conflict in a technical discussion?'"
+                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white text-xs font-medium"
+                              value={newQuestionText}
+                              onChange={(e) => setNewQuestionText(e.target.value)}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 text-xs focus:outline-none"
+                              value={newQuestionStage}
+                              onChange={(e: any) => setNewQuestionStage(e.target.value)}
+                            >
+                              <option value="Screening">Screening</option>
+                              <option value="Technical">Technical</option>
+                              <option value="Behavioral">Behavioral</option>
+                              <option value="System Design">System Design</option>
+                              <option value="Managerial">Managerial</option>
+                              <option value="Other">Other</option>
+                            </select>
+                            <select
+                              className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 text-xs focus:outline-none"
+                              value={newQuestionDifficulty}
+                              onChange={(e: any) => setNewQuestionDifficulty(e.target.value)}
+                            >
+                              <option value="Easy">Easy</option>
+                              <option value="Medium">Medium</option>
+                              <option value="Hard">Hard</option>
+                            </select>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleAddQuestion(activeJob.id)}
+                          disabled={!newQuestionText.trim()}
+                          className="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          + Log Question to Prep Track
+                        </button>
+                      </div>
+
+                      {/* List of interview questions */}
+                      <div className="space-y-3.5 text-left">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono">Active Question Board ({activeJob.interviewQuestionsList?.length || 0})</span>
+                        
+                        {(!activeJob.interviewQuestionsList || activeJob.interviewQuestionsList.length === 0) ? (
+                          <div className="bg-white border border-slate-200/60 rounded-xl py-6 text-center text-xs text-slate-400 italic">
+                            No preparation questions logged. Use the forms to add some!
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {activeJob.interviewQuestionsList.map((q) => {
+                              const isGenerating = generatingAnswerId === q.id;
+                              const hasSuggestion = activeSuggestion && activeSuggestion.questionId === q.id;
+                              
+                              let diffBg = "bg-green-50 text-green-700 border-green-200";
+                              if (q.difficulty === "Medium") diffBg = "bg-amber-50 text-amber-700 border-amber-200";
+                              if (q.difficulty === "Hard") diffBg = "bg-red-50 text-red-700 border-red-200";
+
+                              return (
+                                <div key={q.id} className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3 text-left shadow-2xs hover:border-slate-300 transition-all">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="space-y-1">
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                          {q.stage || "Behavioral"}
+                                        </span>
+                                        <span className={`text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full border ${diffBg}`}>
+                                          {q.difficulty || "Medium"}
+                                        </span>
+                                      </div>
+                                      <h5 className="text-[12px] font-bold text-slate-900 leading-relaxed pt-0.5">
+                                        {q.question}
+                                      </h5>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteQuestion(activeJob.id, q.id)}
+                                      className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                                      title="Delete Question"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+
+                                  {/* User Draft answer area */}
+                                  <div className="space-y-1.5">
+                                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                      Your Personal Response Draft
+                                    </label>
+                                    <textarea
+                                      rows={3}
+                                      placeholder="Compile your answer here. Highlight your STAR accomplishments (Situation, Task, Action, Result)..."
+                                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500 focus:bg-white font-sans leading-relaxed"
+                                      value={q.answer}
+                                      onChange={(e) => handleUpdateAnswer(activeJob.id, q.id, e.target.value)}
+                                    />
+                                  </div>
+
+                                  {/* Answer notes / cues */}
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                                    <input
+                                      type="text"
+                                      placeholder="Memory hooks/keywords (e.g. 'Reduced latency', '45% Cached')"
+                                      className="bg-slate-50/50 border border-slate-200/80 rounded-lg px-2.5 py-1 text-[11px] text-slate-600 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white font-sans"
+                                      value={q.notes || ""}
+                                      onChange={(e) => handleUpdateNotes(activeJob.id, q.id, e.target.value)}
+                                    />
+                                    
+                                    <button
+                                      type="button"
+                                      onClick={() => handleGenerateStarAnswer(activeJob, q)}
+                                      disabled={isGenerating}
+                                      className="py-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-lg font-bold transition flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer text-[11px]"
+                                    >
+                                      {isGenerating ? (
+                                        <RefreshCw className="w-3 h-3 text-amber-300 animate-spin" />
+                                      ) : (
+                                        <Sparkles className="w-3 h-3 text-amber-300" />
+                                      )}
+                                      <span>{isGenerating ? "Consulting Coach..." : "Generate AI Tailored STAR Answer"}</span>
+                                    </button>
+                                  </div>
+
+                                  {/* AI Suggestion Panel if loaded */}
+                                  {hasSuggestion && activeSuggestion && (
+                                    <div className="bg-indigo-50/40 border border-indigo-100 rounded-lg p-3.5 space-y-3.5 mt-2 transition duration-200 animate-fadeIn">
+                                      <div className="flex items-center justify-between border-b border-indigo-100/50 pb-1.5">
+                                        <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-widest block flex items-center gap-1">
+                                          <Sparkles className="w-3 h-3 text-pink-500 animate-pulse" />
+                                          <span>Elite STAR Recommendation</span>
+                                        </span>
+                                        <div className="flex items-center gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleApplySuggestion(activeJob.id, q.id)}
+                                            className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold transition cursor-pointer"
+                                          >
+                                            Apply to My Answer
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setActiveSuggestion(null)}
+                                            className="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[10px] font-bold transition cursor-pointer"
+                                          >
+                                            Dismiss
+                                          </button>
+                                        </div>
+                                      </div>
+
+                                      <div className="text-[11px] text-slate-700 font-sans leading-relaxed whitespace-pre-wrap text-left">
+                                        {activeSuggestion.answerDraft}
+                                      </div>
+
+                                      {/* STAR framework structure */}
+                                      {activeSuggestion.starStructure && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-[10px] border-t border-indigo-100/40 pt-2 bg-white/60 p-2 rounded-lg text-left">
+                                          <div className="space-y-0.5">
+                                            <span className="font-bold text-violet-700">SITUATION</span>
+                                            <p className="text-slate-600 leading-tight">{activeSuggestion.starStructure.situation}</p>
+                                          </div>
+                                          <div className="space-y-0.5">
+                                            <span className="font-bold text-indigo-700">TASK</span>
+                                            <p className="text-slate-600 leading-tight">{activeSuggestion.starStructure.task}</p>
+                                          </div>
+                                          <div className="space-y-0.5">
+                                            <span className="font-bold text-emerald-700">ACTION</span>
+                                            <p className="text-slate-600 leading-tight">{activeSuggestion.starStructure.action}</p>
+                                          </div>
+                                          <div className="space-y-0.5">
+                                            <span className="font-bold text-pink-700">RESULT</span>
+                                            <p className="text-slate-600 leading-tight">{activeSuggestion.starStructure.result}</p>
+                                          </div>
+                                        </div>
+                                      )}
+
+                                      {/* Strategy points */}
+                                      {activeSuggestion.strategyPoints && activeSuggestion.strategyPoints.length > 0 && (
+                                        <div className="border-t border-indigo-100/40 pt-2 text-left">
+                                          <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-widest block mb-1">Coach Delivery strategy</span>
+                                          <ul className="list-disc pl-4 text-[10px] text-slate-500 space-y-0.5">
+                                            {activeSuggestion.strategyPoints.map((point, idx) => (
+                                              <li key={idx}>{point}</li>
+                                            ))}
+                                          </ul>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Community study bank */}
+                      <div className="border-t border-slate-200/60 pt-3.5 space-y-2 text-left">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Community Frequently Asked Questions</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                          {[
+                            {
+                              question: "Why do you want to work at our company, and why this specific role?",
+                              stage: "Behavioral" as any,
+                              difficulty: "Medium" as any
+                            },
+                            {
+                              question: "How do you handle conflict or architectural disagreements with senior staff?",
+                              stage: "Behavioral" as any,
+                              difficulty: "Medium" as any
+                            },
+                            {
+                              question: "Explain a highly complex system design bottleneck you solved and how you measured the resolution.",
+                              stage: "System Design" as any,
+                              difficulty: "Hard" as any
+                            },
+                            {
+                              question: "Describe your experience working under extreme project tight schedules or scope changes.",
+                              stage: "Behavioral" as any,
+                              difficulty: "Medium" as any
+                            }
+                          ].map((bankQ, idx) => (
+                            <div key={idx} className="bg-white border border-slate-200 p-2.5 rounded-lg flex flex-col justify-between text-xs space-y-2 text-left">
+                              <div className="space-y-0.5">
+                                <span className="text-[8px] font-mono font-bold text-indigo-600 uppercase bg-indigo-50 px-1.5 py-0.5 rounded">{bankQ.stage}</span>
+                                <p className="font-medium text-slate-700 leading-tight pt-1">{bankQ.question}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const alreadyExists = (activeJob.interviewQuestionsList || []).some(q => q.question.toLowerCase().trim() === bankQ.question.toLowerCase().trim());
+                                  if (alreadyExists) return;
+                                  
+                                  const customQ: InterviewQuestion = {
+                                    id: `bank-${idx}-${Date.now()}`,
+                                    question: bankQ.question,
+                                    answer: "",
+                                    difficulty: bankQ.difficulty,
+                                    stage: bankQ.stage,
+                                    isCustom: true
+                                  };
+                                  setJobs(prev => prev.map(job => {
+                                    if (job.id !== activeJob.id) return job;
+                                    return {
+                                      ...job,
+                                      interviewQuestionsList: [...(job.interviewQuestionsList || []), customQ]
+                                    };
+                                  }));
+                                }}
+                                className="w-full text-center py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded font-semibold text-[10px] text-indigo-700 transition cursor-pointer"
+                              >
+                                + Add to Prep Track
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                 </div>

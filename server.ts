@@ -334,6 +334,63 @@ ${JSON.stringify(companyResearch || {}, null, 2)}`,
   }
 });
 
+// 5.5. Interview Prep: AI Suggested Answer
+app.post("/api/interview/suggest-answer", async (req, res) => {
+  try {
+    const { question, jobTitle, company, jobDescription, profile } = req.body;
+    if (!question) {
+      return res.status(400).json({ error: "No question provided" });
+    }
+
+    const aiClient = getAIClient(req);
+    const response = await aiClient.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: `Draft a high-quality, professional, tailored interview response for this candidate at "${company || "Company"}" for the role of "${jobTitle || "the position"}".
+The question asked is: "${question}"
+
+=== CANDIDATE PROFILE ===
+${JSON.stringify(profile || {}, null, 2)}
+
+=== JOB DESCRIPTION ===
+${jobDescription || "Not provided"}`,
+      config: {
+        systemInstruction: "You are an elite interview coach and recruiter. Formulate a structured response using the STAR method (Situation, Task, Action, Result) if behavioral, or a direct, well-structured professional explanation if technical. Ensure it highlights relevant experiences and skills directly from the Candidate Profile. Keep it authentic, grounding accomplishments in real details from the candidate's experience. DO NOT invent false projects or details. Provide strategy tips for delivering this answer in-person.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          required: ["answerDraft", "strategyPoints"],
+          properties: {
+            answerDraft: {
+              type: Type.STRING,
+              description: "Complete, continuous polished interview answer/monologue in Markdown format"
+            },
+            strategyPoints: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+              description: "3 actionable tips or mental notes on how to deliver this specific answer effectively"
+            },
+            starStructure: {
+              type: Type.OBJECT,
+              properties: {
+                situation: { type: Type.STRING, description: "Situation background" },
+                task: { type: Type.STRING, description: "The core challenge or task" },
+                action: { type: Type.STRING, description: "What the candidate specifically did" },
+                result: { type: Type.STRING, description: "The measurable result or lesson learned" }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const suggestion = JSON.parse(response.text?.trim() || "{}");
+    res.json(suggestion);
+  } catch (error: any) {
+    console.error("Error generating suggested answer:", error);
+    res.status(500).json({ error: error.message || "Failed to generate suggested answer" });
+  }
+});
+
 // 6. Pipeline Integrity: Liveness Verification
 app.post("/api/liveness", async (req, res) => {
   const stateFilePath = path.join(process.cwd(), "ai_career_copilot_state.json");

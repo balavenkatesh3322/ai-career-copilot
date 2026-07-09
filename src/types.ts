@@ -58,6 +58,16 @@ export interface ApplicationMaterials {
 
 export type ApplicationStage = "Saved" | "Applied" | "Interviewing" | "Offer" | "Rejected";
 
+export interface InterviewQuestion {
+  id: string;
+  question: string;
+  answer: string;
+  difficulty?: "Easy" | "Medium" | "Hard";
+  stage?: "Screening" | "Technical" | "Behavioral" | "System Design" | "Managerial" | "Other";
+  isCustom?: boolean;
+  notes?: string;
+}
+
 export interface JobPosting {
   id: string;
   title: string;
@@ -70,4 +80,5 @@ export interface JobPosting {
   score?: FitScore;
   research?: CompanyResearch;
   materials?: ApplicationMaterials;
+  interviewQuestionsList?: InterviewQuestion[];
 }
