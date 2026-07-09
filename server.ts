@@ -12,15 +12,22 @@ const PORT = 3000;
 
 app.use(express.json({ limit: "10mb" }));
 
-// Initialize Gemini Client
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      "User-Agent": "aistudio-build",
+// Helper to get Gemini Client dynamically based on optional client header key
+function getAIClient(req: express.Request) {
+  const clientKey = req.headers["x-gemini-api-key"] as string;
+  const apiKey = clientKey || process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing Gemini API Key. Please configure your key in the settings panel.");
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
     },
-  },
-});
+  });
+}
 
 // API Routes
 // 1. Health check
@@ -63,7 +70,8 @@ app.post("/api/profile/parse", async (req, res) => {
       return res.status(400).json({ error: "No resume text provided" });
     }
 
-    const response = await ai.models.generateContent({
+    const aiClient = getAIClient(req);
+    const response = await aiClient.models.generateContent({
       model: "gemini-3.5-flash",
       contents: `Parse the following resume/candidate details and return a structured JSON profile:
 
@@ -127,7 +135,8 @@ app.post("/api/job/score", async (req, res) => {
       return res.status(400).json({ error: "Missing profile or job description" });
     }
 
-    const response = await ai.models.generateContent({
+    const aiClient = getAIClient(req);
+    const response = await aiClient.models.generateContent({
       model: "gemini-3.5-flash",
       contents: `Compare the Candidate Profile below against the Job Description and return a structured fit score:
 
@@ -194,7 +203,8 @@ app.post("/api/company/research", async (req, res) => {
 
     const prompt = `Research the company "${companyName}" for a prospective "${jobRole || "Software Engineer"}" role. Identify their core mission, public values, tech stack clues, and recent news/milestones. Map these against the candidate's core values: ${JSON.stringify(candidateValues || [])}. Provide citations (URLs) from the search results.`;
 
-    const response = await ai.models.generateContent({
+    const aiClient = getAIClient(req);
+    const response = await aiClient.models.generateContent({
       model: "gemini-3.5-flash",
       contents: prompt,
       config: {
@@ -274,7 +284,8 @@ app.post("/api/materials/generate", async (req, res) => {
       return res.status(400).json({ error: "Missing profile or job description" });
     }
 
-    const response = await ai.models.generateContent({
+    const aiClient = getAIClient(req);
+    const response = await aiClient.models.generateContent({
       model: "gemini-3.5-flash",
       contents: `Generate a tailored cover letter and optimized resume bullet suggestions.
 

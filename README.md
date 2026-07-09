@@ -77,25 +77,18 @@ To support diverse workflows, **AI Career Copilot** provides both a visual visua
   </details>
 
   <details>
-    <summary><b>💻 Option B: Standalone Terminal CLI Setup</b></summary>
+    <summary><b>💻 Option B: Standalone Terminal CLI Setup (Direct PyPI Install)</b></summary>
     <br />
-    <p>A keyboard-centric terminal package written in Python that installs globally into your shell environment.</p>
+    <p>A keyboard-centric terminal package written in Python that installs directly from PyPI. No manual git cloning or local script compilation is required.</p>
     
     ```bash
-    # 1. Set up a local Python virtual environment
-    python -m venv venv
-    source venv/bin/activate  # Windows: .\venv\Scripts\activate
-    
-    # 2. Install dependencies
-    pip install -r requirements.txt
-    
-    # 3. Install the package locally in editable/development mode
-    pip install -e .
+    # Install the package directly from PyPI
+    pip install ai-career-copilot
     
     # Verify the installation was successful
     aicc --help
     ```
-    <p>This registers the global commands <code>aicc</code> and <code>ai-career-copilot</code> inside your current workspace path.</p>
+    <p>This instantly registers the global commands <code>aicc</code> and <code>ai-career-copilot</code> inside your terminal shell environment.</p>
   </details>
 </blockquote>
 
